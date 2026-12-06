@@ -30,7 +30,15 @@ jobs:
           ls "$HOME/.local/share/godot/export_templates"
       - name: Import assets
         # Without an imported .godot/ folder a headless export can miss textures and sounds
-        run: godot --headless --verbose --import
+        run: godot --headless --verbose --import 2>&1 | tee import.log
+      - name: Check scripts
+        # Godot still exports a build when a script does not compile, so stop here
+        # instead of publishing a broken game
+        run: |
+          if grep -E "SCRIPT ERROR|Failed to load script" import.log; then
+            echo "::error::GDScript errors found, not deploying"
+            exit 1
+          fi
       - name: Export Web
         run: |
           mkdir -p build/web

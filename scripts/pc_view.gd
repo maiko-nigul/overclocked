@@ -89,7 +89,7 @@ func _draw_cpu(font: Font) -> void:
 	var t: int = game.tiers["CPU"]
 	var c := CPU_POS
 	draw_rect(Rect2(c - Vector2(62, 62), Vector2(124, 124)), Color(0.18, 0.2, 0.22))
-	var lid := Color(0.72, 0.74, 0.78) if t < 3 else Color(0.85, 0.75, 0.45)
+	var lid: Color = Color(0.72, 0.74, 0.78) if t < 3 else Color(0.85, 0.75, 0.45)
 	draw_rect(Rect2(c - Vector2(44, 44), Vector2(88, 88)), lid)
 
 	var ct: int = game.tiers["Cooling"]
@@ -128,7 +128,7 @@ func _draw_ram(font: Font) -> void:
 		draw_rect(Rect2(x - 2, 132, 18, 200), Color(0.09, 0.09, 0.11))
 		if i >= sticks:
 			continue
-		var body := Color(0.18, 0.45, 0.28) if t <= 1 else Color(0.16, 0.18, 0.24)
+		var body: Color = Color(0.18, 0.45, 0.28) if t <= 1 else Color(0.16, 0.18, 0.24)
 		draw_rect(Rect2(x, 136, 14, 192), body)
 		for k in 6:
 			draw_rect(Rect2(x + 3, 150 + k * 28, 8, 18), Color(0.07, 0.07, 0.08))
@@ -206,19 +206,19 @@ func _draw_psu(font: Font) -> void:
 	draw_rect(Rect2(40, 640, 780, 140), Color(0.11, 0.12, 0.15))
 	draw_line(Vector2(40, 640), Vector2(820, 640), Color(0.3, 0.32, 0.38), 3.0)
 	var box := Rect2(60, 660, 280, 100)
-	var body := Color(0.62, 0.6, 0.52) if t == 0 else Color(0.1, 0.1, 0.12)
+	var body: Color = Color(0.62, 0.6, 0.52) if t == 0 else Color(0.1, 0.1, 0.12)
 	draw_rect(box, body)
 	draw_rect(box, TIER_ACCENT[t], false, 3.0)
 	var watts: int = game.psu_capacity()
-	var ink := Color(0.15, 0.15, 0.15) if t == 0 else TIER_ACCENT[t]
+	var ink: Color = Color(0.15, 0.15, 0.15) if t == 0 else TIER_ACCENT[t]
 	draw_string(font, box.position + Vector2(0, 62), "%d W" % watts, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 34, ink)
 	_tag(font, Vector2(360, 700), "PSU", t, "stock 250 W")
 
 	# logo on the shroud, rainbow when the rig is maxed
-	var logo := _rainbow(0.0) if game.won else Color(0.35, 0.75, 1.0, 0.7)
+	var logo: Color = _rainbow(0.0) if game.won else Color(0.35, 0.75, 1.0, 0.7)
 	draw_string(font, Vector2(360, 755), "OVERCLOCKED", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, logo)
 	# power LED
-	var led := Color(0.2, 1.0, 0.4) if game.crash_left <= 0.0 else Color(1.0, 0.2, 0.2) * (0.6 + 0.4 * sin(time * 10.0))
+	var led: Color = Color(0.2, 1.0, 0.4) if game.crash_left <= 0.0 else Color(1.0, 0.2, 0.2) * (0.6 + 0.4 * sin(time * 10.0))
 	draw_circle(Vector2(790, 750), 7, led)
 
 
@@ -249,7 +249,7 @@ func _draw_effects(font: Font) -> void:
 
 func _draw_fan(c: Vector2, r: float, ring: Color, reverse := false) -> void:
 	draw_circle(c, r, Color(0.07, 0.07, 0.09))
-	var a0 := -spin if reverse else spin
+	var a0: float = -spin if reverse else spin
 	for i in 7:
 		var a := a0 + i * TAU / 7.0
 		draw_colored_polygon(PackedVector2Array([
