@@ -1,11 +1,13 @@
 extends Control
-## Overclocked - prototype.
+## Overclocked - main game script (rules, save/load, UI layout).
 ## One screen: click the PC case to earn money, buy parts in the shop,
 ## keep power (PSU watts) and heat (cooling limit) in balance, pick jobs,
 ## react to random events and finish the rig to unlock a New Build.
-## All visuals are placeholders built in code (boxes, plain buttons, bars).
+## The inside of the case is drawn by pc_view.gd, sounds come from sfx.gd.
 ## Full rules: docs/game-design-document.md
 
+const PcView := preload("res://scripts/pc_view.gd")
+const Sfx := preload("res://scripts/sfx.gd")
 const SLOT_ORDER := ["CPU", "GPU", "RAM", "Storage", "Cooling", "PSU"]
 const MAX_TIER := 3
 
@@ -111,17 +113,19 @@ var message_label: Label
 var case_button: Button
 var case_hint: Label
 var dust_button: Button
-var slot_boxes := {}
-var slot_labels := {}
 var shop_buttons := {}
 var win_panel: PanelContainer
 var win_label: Label
-var tier_styles := []          # one panel style per tier, built once
-var shown_tiers := {}          # slot -> tier currently drawn in the case
 var heat_color := Color()
+var mute_button: Button
+var goal_label: Label
+var pc_view: PcView            # pc_view.gd: draws the parts inside the case
+var sfx: Sfx                   # sfx.gd: generated sound effects
 
 
 func _ready() -> void:
+	sfx = Sfx.new()
+	add_child(sfx)
 	_reset_run()
 	_build_ui()
 	_load_game()
@@ -298,9 +302,11 @@ func buy(slot: String) -> void:
 		var next: Dictionary = PARTS[slot][tiers[slot]]
 		var new_watts := total_watts() - int(part(slot).get("watts", 0)) + int(next["watts"])
 		_show_message("Not enough power: %s needs %d W total, PSU gives %d W. Upgrade the PSU first." % [next["name"], new_watts, psu_capacity()])
+		sfx.play("error")
 		return
 	if reason != "":
 		return
+	sfx.play("buy")
 	var t: int = tiers[slot]
 	var next_part: Dictionary = PARTS[slot][t]
 	money -= part_cost(slot, t)
@@ -330,6 +336,7 @@ func choose_job(i: int) -> void:
 	if not job_unlocked(i) or won:
 		return
 	job = i
+	sfx.play("click", 0.8)
 	_show_message("Now running: %s (x%s earnings, +%d °C)." % [JOBS[i]["name"], _fmt(JOBS[i]["mult"]), JOBS[i]["heat"]])
 
 
@@ -337,11 +344,14 @@ func click_pc() -> void:
 	if won:
 		return
 	if crash_left > 0.0:
-		_spawn_float_text("rebooting...", get_global_mouse_position(), Color(0.7, 0, 0))
+		_spawn_float_text("rebooting...", get_global_mouse_position(), Color(1.0, 0.4, 0.35))
+		sfx.play("error")
 		return
 	var gain := per_click() * multiplier()
 	money += gain
-	_spawn_float_text("+$%s" % _fmt(gain), get_global_mouse_position(), Color(0, 0.45, 0))
+	_spawn_float_text("+$%s" % _fmt(gain), get_global_mouse_position(), Color(0.45, 1.0, 0.55))
+	sfx.play("click", randf_range(0.9, 1.15))
+	pc_view.pulse()
 
 
 func overclock() -> void:
@@ -349,17 +359,20 @@ func overclock() -> void:
 		return
 	overclock_left = OVERCLOCK_TIME
 	overclock_cooldown = OVERCLOCK_COOLDOWN
+	sfx.play("overclock")
 	_show_message("Overclocked! x2 earnings for 10 s, but heat goes up.")
 
 
 func clean_dust() -> void:
 	dusty = false
+	sfx.play("clean")
 	_show_message("Dust cleaned. Temperatures back to normal.")
 
 
 func _crash(text: String) -> void:
 	crash_left = CRASH_TIME
 	overclock_left = 0.0
+	sfx.play("crash")
 	_show_message(text)
 
 
@@ -383,9 +396,11 @@ func _random_event() -> void:
 	match options[randi() % options.size()]:
 		"rush":
 			rush_left = RUSH_TIME
+			sfx.play("event")
 			_show_message("RUSH ORDER! A client pays triple for the next 15 s. Click fast!")
 		"dust":
 			dusty = true
+			sfx.play("event")
 			_show_message("Dust build-up! The PC runs +12 °C hotter until you clean it.")
 		"surge":
 			if total_watts() > SURGE_LOAD * psu_capacity():
@@ -399,6 +414,7 @@ func _check_win() -> void:
 		if tiers[slot] < MAX_TIER:
 			return
 	won = true
+	sfx.play("win")
 	if best_time == 0.0 or elapsed < best_time:
 		best_time = elapsed
 	win_label.text = "RIG MAXED OUT!  (Generation %d)\n\nTime: %s    Best: %s\n\nNEW BUILD: sell this rig and start the next generation.\nYou keep one permanent bonus - pick it:" % [generation, _fmt_time(elapsed), _fmt_time(best_time)]
@@ -423,7 +439,7 @@ func _save_game() -> void:
 	var data := {
 		"money": money, "tiers": tiers, "job": job, "elapsed": elapsed,
 		"generation": generation, "perks": perks, "best_time": best_time,
-		"dusty": dusty, "won": won,
+		"dusty": dusty, "won": won, "muted": sfx.muted,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -454,10 +470,44 @@ func _load_game() -> void:
 	generation = maxi(1, int(data.get("generation", 1)))
 	best_time = float(data.get("best_time", 0.0))
 	dusty = bool(data.get("dusty", false))
+	sfx.muted = bool(data.get("muted", false))
 	heat = BASE_HEAT
 	_show_message("Save loaded - welcome back! (Generation %d)" % generation)
 	if bool(data.get("won", false)):
 		_check_win()
+
+
+func toggle_mute() -> void:
+	sfx.muted = not sfx.muted
+	_save_game()
+
+
+## One short hint for what to do next, shown under the case.
+## Helps first-time players (and playtesters) without a separate tutorial.
+func next_goal() -> String:
+	if won:
+		return "Rig maxed! Pick a permanent bonus and start the New Build."
+	if crash_left > 0.0:
+		return "Wait for the reboot. Too much heat or a power surge crashed the PC."
+	if is_throttled():
+		return "Too hot, earnings are halved! Buy better cooling, clean dust or pick a cooler job."
+	if tiers["RAM"] == 0 and tiers["CPU"] == 0:
+		return "Click the PC case to earn money, then buy RAM or a CPU in the shop."
+	if tiers["GPU"] == 0 and buy_block_reason("GPU") == "power":
+		return "The GPU needs more power than the stock PSU gives. Buy a PSU first."
+	if tiers["GPU"] == 0:
+		return "Buy a GPU: it gives the most money per second (idle income)."
+	if tiers["Cooling"] == 0:
+		return "Buy a cooler: it raises the heat limit and unlocks OVERCLOCK."
+	for i in range(JOBS.size() - 1, job, -1):
+		var heat_with_job := running_heat() - float(JOBS[job]["heat"]) + float(JOBS[i]["heat"])
+		if job_unlocked(i) and heat_with_job <= cool_limit():
+			return "New job unlocked: switch to %s for more money, but watch the heat." % JOBS[i]["name"]
+	if total_watts() > SURGE_LOAD * psu_capacity():
+		return "PSU load is over 85 %: a power surge will crash the PC. Upgrade the PSU."
+	if overclock_unlocked() and overclock_left == 0.0 and overclock_cooldown == 0.0 and heat + OVERCLOCK_HEAT < cool_limit():
+		return "Heat is fine: press OVERCLOCK for x2 earnings."
+	return "Upgrade parts until every slot is T3 (gold) to max out the rig."
 
 
 func reset_save() -> void:
@@ -473,11 +523,12 @@ func reset_save() -> void:
 
 # ---------- UI ----------
 
-func _box_style(color: Color, border := Color(0.15, 0.15, 0.15)) -> StyleBoxFlat:
+func _box_style(color: Color, border := Color(0.22, 0.27, 0.34)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.border_color = border
-	s.set_border_width_all(3)
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(8)
 	s.set_content_margin_all(12)
 	return s
 
@@ -492,39 +543,48 @@ func _label(text: String, size := 26) -> Label:
 func _build_ui() -> void:
 	var t := Theme.new()
 	t.default_font_size = 24
-	var ink := Color(0.1, 0.1, 0.1)
+	# dark "tech" theme: light text on dark panels, cyan accents
+	var ink := Color(0.9, 0.93, 0.97)
 	t.set_color("font_color", "Label", ink)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		t.set_color(state, "Button", ink)
-	t.set_color("font_disabled_color", "Button", Color(0.42, 0.42, 0.42))
-	t.set_stylebox("normal", "Button", _box_style(Color(0.97, 0.97, 0.97), Color(0.3, 0.3, 0.3)))
-	t.set_stylebox("hover", "Button", _box_style(Color(1.0, 1.0, 0.85), Color(0.3, 0.3, 0.3)))
-	t.set_stylebox("pressed", "Button", _box_style(Color(0.85, 0.85, 0.7), Color(0.3, 0.3, 0.3)))
-	t.set_stylebox("disabled", "Button", _box_style(Color(0.78, 0.78, 0.78), Color(0.6, 0.6, 0.6)))
+	t.set_color("font_disabled_color", "Button", Color(0.45, 0.48, 0.53))
+	t.set_stylebox("normal", "Button", _box_style(Color(0.13, 0.16, 0.21), Color(0.28, 0.36, 0.46)))
+	t.set_stylebox("hover", "Button", _box_style(Color(0.17, 0.23, 0.31), Color(0.3, 0.75, 1.0)))
+	t.set_stylebox("pressed", "Button", _box_style(Color(0.1, 0.3, 0.42), Color(0.3, 0.75, 1.0)))
+	t.set_stylebox("disabled", "Button", _box_style(Color(0.09, 0.1, 0.12), Color(0.17, 0.19, 0.22)))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	var bar_bg := StyleBoxFlat.new()
-	bar_bg.bg_color = Color(0.7, 0.7, 0.7)
+	bar_bg.bg_color = Color(0.15, 0.17, 0.21)
+	bar_bg.set_corner_radius_all(6)
 	t.set_stylebox("background", "ProgressBar", bar_bg)
 	var bar_fill := StyleBoxFlat.new()
-	bar_fill.bg_color = Color(0.25, 0.45, 0.8)
+	bar_fill.bg_color = Color(0.2, 0.7, 0.95)
+	bar_fill.set_corner_radius_all(6)
 	t.set_stylebox("fill", "ProgressBar", bar_fill)
 	theme = t
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.82, 0.82, 0.82)
+	bg.color = Color(0.05, 0.06, 0.09)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
 	# --- top bar ---
-	var title := _label("OVERCLOCKED  (prototype)", 28)
-	title.position = Vector2(40, 30)
+	var title := _label("OVERCLOCKED", 44)
+	title.add_theme_color_override("font_color", Color(0.3, 0.75, 1.0))
+	title.position = Vector2(40, 18)
 	add_child(title)
 	var reset := Button.new()
 	reset.text = "Reset save"
 	reset.add_theme_font_size_override("font_size", 18)
-	reset.position = Vector2(40, 80)
+	reset.position = Vector2(40, 82)
 	reset.pressed.connect(reset_save)
 	add_child(reset)
+	mute_button = Button.new()
+	mute_button.add_theme_font_size_override("font_size", 18)
+	mute_button.position = Vector2(200, 82)
+	mute_button.pressed.connect(toggle_mute)
+	add_child(mute_button)
 	money_label = _label("", 48)
 	money_label.position = Vector2(640, 20)
 	add_child(money_label)
@@ -537,7 +597,7 @@ func _build_ui() -> void:
 
 	# --- left panel: gauges, overclock, jobs ---
 	var left := PanelContainer.new()
-	left.add_theme_stylebox_override("panel", _box_style(Color(0.9, 0.9, 0.9)))
+	left.add_theme_stylebox_override("panel", _box_style(Color(0.09, 0.11, 0.15)))
 	left.position = Vector2(40, 140)
 	left.size = Vector2(440, 820)
 	add_child(left)
@@ -586,50 +646,34 @@ func _build_ui() -> void:
 		lv.add_child(jb)
 		job_buttons.append(jb)
 
-	# --- center: clickable PC case with part slots ---
+	# --- center: clickable PC case, the parts are drawn by pc_view.gd ---
 	case_button = Button.new()
 	case_button.position = Vector2(520, 140)
 	case_button.size = Vector2(860, 820)
-	case_button.add_theme_stylebox_override("normal", _box_style(Color(0.42, 0.42, 0.42)))
-	case_button.add_theme_stylebox_override("hover", _box_style(Color(0.47, 0.47, 0.47)))
-	case_button.add_theme_stylebox_override("pressed", _box_style(Color(0.38, 0.38, 0.38)))
+	case_button.add_theme_stylebox_override("normal", _box_style(Color(0.1, 0.11, 0.14)))
+	case_button.add_theme_stylebox_override("hover", _box_style(Color(0.1, 0.11, 0.14), Color(0.3, 0.75, 1.0)))
+	case_button.add_theme_stylebox_override("pressed", _box_style(Color(0.1, 0.11, 0.14), Color(0.6, 0.9, 1.0)))
 	case_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	case_button.pressed.connect(click_pc)
 	add_child(case_button)
 
+	pc_view = PcView.new()
+	pc_view.game = self
+	pc_view.size = Vector2(860, 820)
+	case_button.add_child(pc_view)
+
 	case_hint = _label("CLICK THE CASE TO RUN JOBS", 26)
-	case_hint.add_theme_color_override("font_color", Color(1, 1, 1))
-	case_hint.position = Vector2(40, 20)
-	case_hint.size = Vector2(780, 40)
+	case_hint.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+	case_hint.position = Vector2(40, 22)
+	case_hint.size = Vector2(780, 36)
 	case_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	case_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	case_button.add_child(case_hint)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.position = Vector2(40, 80)
-	grid.add_theme_constant_override("h_separation", 30)
-	grid.add_theme_constant_override("v_separation", 30)
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	case_button.add_child(grid)
-	for slot in SLOT_ORDER:
-		var box := PanelContainer.new()
-		box.custom_minimum_size = Vector2(375, 200)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := _label("", 24)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(l)
-		grid.add_child(box)
-		slot_boxes[slot] = box
-		slot_labels[slot] = l
-
 	dust_button = Button.new()
 	dust_button.text = "DUST BUILD-UP (+12 °C)  -  click here to clean"
-	dust_button.add_theme_stylebox_override("normal", _box_style(Color(0.75, 0.6, 0.4), Color(0.4, 0.3, 0.1)))
-	dust_button.add_theme_stylebox_override("hover", _box_style(Color(0.85, 0.7, 0.5), Color(0.4, 0.3, 0.1)))
+	dust_button.add_theme_stylebox_override("normal", _box_style(Color(0.45, 0.35, 0.2), Color(0.85, 0.65, 0.3)))
+	dust_button.add_theme_stylebox_override("hover", _box_style(Color(0.55, 0.43, 0.25), Color(1.0, 0.8, 0.4)))
 	dust_button.position = Vector2(130, 740)
 	dust_button.size = Vector2(600, 60)
 	dust_button.pressed.connect(clean_dust)
@@ -637,7 +681,7 @@ func _build_ui() -> void:
 
 	# --- right: shop ---
 	var right := PanelContainer.new()
-	right.add_theme_stylebox_override("panel", _box_style(Color(0.9, 0.9, 0.9)))
+	right.add_theme_stylebox_override("panel", _box_style(Color(0.09, 0.11, 0.15)))
 	right.position = Vector2(1420, 140)
 	right.size = Vector2(460, 820)
 	add_child(right)
@@ -654,15 +698,21 @@ func _build_ui() -> void:
 		rv.add_child(b)
 		shop_buttons[slot] = b
 
-	# --- message line ---
+	# --- goal hint and message line ---
+	goal_label = _label("", 24)
+	goal_label.add_theme_color_override("font_color", Color(0.3, 0.75, 1.0))
+	goal_label.position = Vector2(40, 972)
+	goal_label.size = Vector2(1840, 36)
+	add_child(goal_label)
 	message_label = _label("", 26)
-	message_label.position = Vector2(40, 990)
-	message_label.size = Vector2(1840, 60)
+	message_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	message_label.position = Vector2(40, 1014)
+	message_label.size = Vector2(1840, 50)
 	add_child(message_label)
 
 	# --- win / New Build panel ---
 	win_panel = PanelContainer.new()
-	win_panel.add_theme_stylebox_override("panel", _box_style(Color(1, 1, 0.75)))
+	win_panel.add_theme_stylebox_override("panel", _box_style(Color(0.08, 0.09, 0.12), Color(1.0, 0.78, 0.25)))
 	win_panel.position = Vector2(510, 260)
 	win_panel.size = Vector2(900, 560)
 	win_panel.visible = false
@@ -680,15 +730,10 @@ func _build_ui() -> void:
 		pb.pressed.connect(new_build.bind(key))
 		wv.add_child(pb)
 
-	for c in TIER_COLORS:
-		tier_styles.append(_box_style(c))
 	# Mouse-only game: buttons never take keyboard focus, otherwise Space/Enter
 	# would "click" the focused case or shop button.
 	for b in find_children("*", "Button", true, false):
 		b.focus_mode = Control.FOCUS_NONE
-
-
-const TIER_COLORS := [Color(0.66, 0.66, 0.66), Color(0.78, 0.9, 0.78), Color(0.72, 0.84, 1.0), Color(1.0, 0.86, 0.45)]
 
 
 func _update_ui() -> void:
@@ -713,19 +758,19 @@ func _update_ui() -> void:
 	if crash_left > 0.0:
 		status_label.text = "CRASHED - rebooting %ds" % int(ceil(crash_left))
 		fill = Color(0.5, 0.5, 0.5)
-		status_label.modulate = Color(0.8, 0, 0)
+		status_label.modulate = Color(1.0, 0.35, 0.3)
 	elif is_throttled():
 		status_label.text = "THROTTLING: earnings x0.5"
 		fill = Color(0.85, 0.15, 0.1)
-		status_label.modulate = Color(0.8, 0, 0)
+		status_label.modulate = Color(1.0, 0.35, 0.3)
 	elif heat > cool_limit() - 10.0:
 		status_label.text = "Getting hot..."
 		fill = Color(0.95, 0.55, 0.1)
-		status_label.modulate = Color(0.8, 0.4, 0)
+		status_label.modulate = Color(1.0, 0.65, 0.2)
 	else:
 		status_label.text = "Temperature OK"
 		fill = Color(0.3, 0.7, 0.3)
-		status_label.modulate = Color(0, 0.5, 0)
+		status_label.modulate = Color(0.4, 0.9, 0.5)
 	if fill != heat_color:
 		heat_color = fill
 		heat_fill.bg_color = fill
@@ -766,17 +811,11 @@ func _update_ui() -> void:
 	else:
 		case_hint.text = "CLICK THE CASE TO RUN JOBS"
 	dust_button.visible = dusty and not won
+	mute_button.text = "Sound: OFF" if sfx.muted else "Sound: ON"
+	goal_label.text = "GOAL: " + next_goal()
 
 	for slot in SLOT_ORDER:
 		var t: int = tiers[slot]
-		if shown_tiers.get(slot, -1) != t:
-			shown_tiers[slot] = t
-			slot_boxes[slot].add_theme_stylebox_override("panel", tier_styles[t])
-			if t == 0:
-				slot_labels[slot].text = "%s\n(stock / empty)" % slot
-			else:
-				slot_labels[slot].text = "%s  T%d\n%s" % [slot, t, part(slot)["name"]]
-
 		var b: Button = shop_buttons[slot]
 		if t >= MAX_TIER:
 			b.text = "%s: MAXED" % slot

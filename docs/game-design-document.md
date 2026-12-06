@@ -1,6 +1,6 @@
 # Overclocked: Game Design Document
 
-*Prototype version. TLÜ game design course, Monday cohort.*
+*Final prototype version. TLÜ game design course, Monday cohort.*
 *Team: Glen Gregor Paas (lead programmer, producer), Maiko Nigul (game designer, artist).*
 
 **Play:** https://maiko-nigul.github.io/overclocked/ · **Code:** `scripts/main.gd` (all numbers in this document come from that file)
@@ -92,7 +92,10 @@ The first event comes after 45 s, then one every 40–70 s.
 The game saves automatically every 5 s, after every purchase and after a New Build (browser storage, `user://overclocked_save.json`). It saves money, parts, job, run time, generation, bonuses, best time and dust. The **Reset save** button starts over from Generation 1.
 
 ### 2.10 Controls
-Mouse only: click the case, shop buttons, job buttons, overclock, clean dust, and the bonus choice.
+Mouse only: click the case, shop buttons, job buttons, overclock, clean dust, and the bonus choice. **Sound on/off** button at the top left (saved).
+
+### 2.11 Goal hints
+A blue **GOAL:** line under the case always shows one next step, chosen in this order: crash → throttling → first purchase → PSU for the GPU → GPU → cooler → a better job that the cooling can handle → PSU near surge load → overclock → max all slots. It replaces a separate tutorial and helps playtesters who have never seen the game.
 
 ---
 
@@ -147,7 +150,9 @@ Without upgrades: $1/click, 120 W of 250 W, 35 °C with a 65 °C limit. Part nam
 **Design roles:** CPU and RAM are the "clicker" parts (they mostly raise money per click). GPU and Storage are the "idle" parts (money per second). The GPU is the strongest part but also the most power-hungry and the hottest. Cooling and PSU earn nothing, but without them nothing else can be installed or run at full speed.
 
 ### 4.3 Objects on screen
-- **PC case:** the big click target. It shows one box per slot, coloured by tier: grey = stock, green = T1, blue = T2, gold = T3.
+- **PC case:** the big click target, drawn as the inside of a real PC. Each part is visible and changes with its tier: stock fan → tower cooler → liquid AIO with a radiator → cryo block; GPU with 1, 2 or 3 fans; 1–4 RAM sticks; HDD → SSD → NVMe → RAID with blinking LEDs; PSU with its wattage. T3 parts have RGB lighting. Name tags are coloured by tier: grey = stock, green = T1, blue = T2, gold = T3.
+- **Case feedback:** fans spin faster as the PC heats up, a red glow shows heat near the limit, an orange border shows overclock, a gold border shows a rush order, dust covers the parts during the dust event, and a "SYSTEM CRASHED" screen shows the reboot countdown. Each click squashes the case slightly.
+- **Sounds:** click, buy, error (no power / crashed), overclock, event alert, crash, dust cleaning, win jingle. All generated in code.
 - **Shop buttons:** next part, price (after discount), stats. Red if power blocks the purchase.
 - **Job buttons:** locked ones show what they need, and the active one is green.
 - **Overclock button**, **Dust button** (appears only during the dust event), **Reset save** button.
@@ -243,5 +248,8 @@ Progression is driven by **hardware tiers**, not levels. The phases below follow
 | Win screen with run time and best time | ✅ |
 | New Build with 3 stackable permanent bonuses | ✅ |
 | Auto save and load in the browser, reset button | ✅ |
-| Parts change colour by tier in the case | ✅ (placeholder; final art comes later) |
-| Final pixel art, sound effects | ⏳ next milestone |
+| Parts drawn in the case, changing per tier | ✅ |
+| Heat, overclock, rush, dust and crash effects on the case | ✅ |
+| Sound effects, sound on/off | ✅ |
+| Goal hints for new players | ✅ |
+| Hand-made Piskel sprites | ⏳ optional, can replace the drawn parts |

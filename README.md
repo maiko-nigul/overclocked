@@ -47,11 +47,23 @@ Still placeholder visuals; the rest of the MVP gameplay is now in:
 - [x] Win screen with run time and best time → New Build with 3 stackable permanent bonuses
 - [x] Auto save and load in the browser + reset button
 
-Not yet: final art, visible part sprites, sound.
+## Final prototype (final assignment)
+
+High-fidelity pass on top of v2:
+
+- [x] Dark "tech" look instead of grey boxes
+- [x] PC case drawn with real parts that change per tier: CPU cooler (stock fan → tower → liquid AIO with radiator → cryo), GPU with 1–3 fans, 1–4 RAM sticks, HDD → SSD → NVMe → RAID, PSU with wattage, RGB on T3 parts
+- [x] Fans spin faster when the PC is hot; heat glow, overclock and rush order borders, dust on the parts, "SYSTEM CRASHED" screen
+- [x] Sound effects (click, buy, error, overclock, event, crash, clean, win) with a Sound on/off button
+- [x] "GOAL:" hint line that tells new players what to do next
+- [x] Playtest notes template: [docs/playtest-notes.md](docs/playtest-notes.md)
+- [x] Presentation slide: [docs/presentation-slide.pptx](docs/presentation-slide.pptx)
+
+All art and sound are generated in code (`scripts/pc_view.gd`, `scripts/sfx.gd`), so no image or audio files are needed. Piskel sprites can replace the drawn parts later.
 
 ## MVP (final prototype)
 
-One playable screen, full upgrade path and one New Build cycle (about 10–15 min of play): 5 part slots + PSU with 3 tiers each (18 items), visible part changes in the case, power/heat/throttling, 4 jobs, New Build with 3 permanent bonuses, save/load in the browser.
+One playable screen, full upgrade path and one New Build cycle (about 10–15 min of play): 5 part slots + PSU with 3 tiers each (18 items), visible part changes in the case, power/heat/throttling, 4 jobs, New Build with 3 permanent bonuses, save/load in the browser. **All of this is now in the game.**
 
 ## Team
 
@@ -75,7 +87,7 @@ Tasks live in GitHub Projects; communication on Discord.
 project.godot        Godot 4 project (GL Compatibility renderer, 1920×1080)
 export_presets.cfg   "Web" export preset (no threads, works on GitHub Pages)
 scenes/              .tscn scenes (main.tscn is the entry scene)
-scripts/             GDScript files
+scripts/             main.gd (rules, UI), pc_view.gd (draws the case), sfx.gd (sounds)
 assets/art/          Piskel exports (PNG)
 assets/audio/        sfxr sound effects
 docs/                game design document, core loop diagram, one-pager, mockup
