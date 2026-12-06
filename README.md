@@ -51,7 +51,7 @@ Not yet: final art, visible part sprites, sound.
 
 ## MVP (final prototype)
 
-One playable screen, full upgrade path and one New Build cycle (about 15–20 min of play): 5 part slots + PSU with 3 tiers each (18 items), visible part changes in the case, power/heat/throttling, 3 jobs, New Build with 3 permanent bonuses, save/load in the browser.
+One playable screen, full upgrade path and one New Build cycle (about 10–15 min of play): 5 part slots + PSU with 3 tiers each (18 items), visible part changes in the case, power/heat/throttling, 4 jobs, New Build with 3 permanent bonuses, save/load in the browser.
 
 ## Team
 

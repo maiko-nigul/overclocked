@@ -28,6 +28,9 @@ jobs:
           mkdir -p "$HOME/.local/share/godot"
           cp -r /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
           ls "$HOME/.local/share/godot/export_templates"
+      - name: Import assets
+        # Without an imported .godot/ folder a headless export can miss textures and sounds
+        run: godot --headless --verbose --import
       - name: Export Web
         run: |
           mkdir -p build/web

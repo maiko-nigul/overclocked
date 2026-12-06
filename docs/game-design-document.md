@@ -43,12 +43,12 @@ multiplier = job multiplier × (1 + 0.5 × Silicon Lottery bonuses)
 ### 2.3 Power
 - Every part draws watts. The base PC (motherboard, fans) uses **120 W**, and the stock PSU gives **250 W**.
 - **Rule:** a part cannot be installed if the total draw would go over the PSU capacity. The shop button turns red ("NEEDS BIGGER PSU"). Clicking it explains how many watts are missing.
-- The first time this happens is the GPU T1 (120 W), which teaches the player early that the PSU matters.
+- Usually this first happens with the GPU T1 (120 W): it fits into an empty office PC (240 W of 250 W), but not once the cheap CPU, RAM or SSD are installed. This teaches the player early that the PSU matters.
 
 ### 2.4 Heat, throttling and crashing
 - Temperature starts at **35 °C**. Every part, the active job, overclocking and dust raise the *target temperature*. The shown temperature moves toward it at 8 °C per second.
 - **Above the cooling limit → throttling:** all earnings ×0.5. The heat bar turns red.
-- **At limit + 15 °C → crash:** the PC shuts down for **6 seconds**. Nothing is earned, clicks do nothing, and overclock is cancelled. The PC cools down while it is off, then reboots.
+- **At limit + 15 °C → crash:** the PC shuts down for **6 seconds**. Nothing is earned, clicks do nothing, and overclock is cancelled. The PC cools down while it is off, then reboots. If the active job would overheat the PC again right after the reboot, the game switches back to Office tasks so the player is not stuck in a crash loop. No random events happen while the PC is off.
 - The heat bar is green when safe, orange when within 10 °C of the limit, and red when throttling.
 
 ### 2.5 Overclock (active ability)
@@ -214,7 +214,7 @@ Progression is driven by **hardware tiers**, not levels. The phases below follow
 | **1. Starter rig** | 0:30–1:00 | complete T1 | **Cooling T1 unlocks Overclock.** **CPU T1 + GPU T1 unlock the Game streaming job (×1.5).** Idle income starts to matter. |
 | **2. First events** | from 0:45 | react | Random events begin (rush order, dust, power surge). |
 | **3. Mid-range rig** | 1:00–4:00 | T2 parts | Prices go up ×12–60. A T2 PSU is needed for the bigger parts. **CPU T2 + GPU T2 unlock 3D rendering (×2.5)**, but with T2 cooling it throttles. **Main decision:** stay on streaming, or buy better cooling first. |
-| **4. High-end rig** | 4:00–12:00 | T3 parts | The GPU T3 (450 W) and the full T3 build need the **1600 W PSU**. **GPU T3 + RAM T2 unlock AI training (×4, +20 °C).** With AI training, overclock and dust together, even Cryo cooling crashes, so the player has to manage heat actively. |
+| **4. High-end rig** | 4:00–12:00 | T3 parts | The full T3 build needs the **1600 W PSU**. The GPU T3 (450 W) just fits on the 750 W PSU with T2 parts (728 W), but at 97 % load every power surge crashes the PC, so buying the PSU first is the safer choice. **GPU T3 + RAM T2 unlock AI training (×4, +20 °C).** With AI training, overclock and dust together, even Cryo cooling crashes, so the player has to manage heat actively. |
 | **5. Rig maxed** | about 12–15 min | win the run | "RIG MAXED OUT" with the time → **New Build**. |
 | **6. Generation 2+** | about 7–9 min per run | beat the best time | Same hardware path. The chosen bonus changes the strategy: Silicon Lottery is the fastest (about 8 min in the simulation), Bulk Discount makes everything cheaper, and Thermal Paste allows hotter jobs earlier. |
 

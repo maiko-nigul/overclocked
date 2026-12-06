@@ -116,10 +116,12 @@ var slot_labels := {}
 var shop_buttons := {}
 var win_panel: PanelContainer
 var win_label: Label
+var tier_styles := []          # one panel style per tier, built once
+var shown_tiers := {}          # slot -> tier currently drawn in the case
+var heat_color := Color()
 
 
 func _ready() -> void:
-	randomize()
 	_reset_run()
 	_build_ui()
 	_load_game()
@@ -158,9 +160,10 @@ func _process(delta: float) -> void:
 
 	heat = move_toward(heat, target_heat(), 8.0 * delta)
 	if crash_left == 0.0 and heat >= cool_limit() + CRASH_MARGIN:
-		_crash("OVERHEAT! The PC shut down to protect itself. Get better cooling or pick a cooler job.")
+		_overheat_crash()
 
-	event_timer -= delta
+	if crash_left == 0.0:
+		event_timer -= delta
 	if event_timer <= 0.0:
 		_random_event()
 		event_timer = randf_range(40.0, 70.0)
@@ -218,6 +221,11 @@ func cool_limit() -> float:
 func target_heat() -> float:
 	if crash_left > 0.0:
 		return BASE_HEAT   # PC is off and cools down
+	return running_heat()
+
+
+## Temperature the PC settles at while it is running.
+func running_heat() -> float:
 	var total := BASE_HEAT + float(JOBS[job]["heat"])
 	for slot in SLOT_ORDER:
 		total += float(part(slot).get("heat", 0))
@@ -355,6 +363,19 @@ func _crash(text: String) -> void:
 	_show_message(text)
 
 
+## Overheat crash. If the current job would overheat the PC again right after
+## the reboot, fall back to Office tasks so the player is not stuck in a crash loop.
+func _overheat_crash() -> void:
+	var text := "OVERHEAT! The PC shut down to protect itself."
+	_crash(text)   # cancels overclock first, so running_heat() below is without it
+	if job != 0 and running_heat() >= cool_limit() + CRASH_MARGIN:
+		job = 0
+		text += " The job was too hot for this cooling - switched back to Office tasks."
+	else:
+		text += " Get better cooling, clean dust or pick a cooler job."
+	_show_message(text)
+
+
 func _random_event() -> void:
 	var options := ["rush", "surge"]
 	if not dusty:
@@ -416,17 +437,21 @@ func _load_game() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	money = float(data.get("money", 0.0))
-	var saved_tiers: Dictionary = data.get("tiers", {})
+	var saved_tiers = data.get("tiers", {})
+	if typeof(saved_tiers) != TYPE_DICTIONARY:
+		saved_tiers = {}
 	for slot in SLOT_ORDER:
 		tiers[slot] = clampi(int(saved_tiers.get(slot, 0)), 0, MAX_TIER)
-	var saved_perks: Dictionary = data.get("perks", {})
+	var saved_perks = data.get("perks", {})
+	if typeof(saved_perks) != TYPE_DICTIONARY:
+		saved_perks = {}
 	for p in perks:
-		perks[p] = int(saved_perks.get(p, 0))
+		perks[p] = maxi(0, int(saved_perks.get(p, 0)))
 	job = clampi(int(data.get("job", 0)), 0, JOBS.size() - 1)
 	if not job_unlocked(job):
 		job = 0
 	elapsed = float(data.get("elapsed", 0.0))
-	generation = int(data.get("generation", 1))
+	generation = maxi(1, int(data.get("generation", 1)))
 	best_time = float(data.get("best_time", 0.0))
 	dusty = bool(data.get("dusty", false))
 	heat = BASE_HEAT
@@ -655,6 +680,13 @@ func _build_ui() -> void:
 		pb.pressed.connect(new_build.bind(key))
 		wv.add_child(pb)
 
+	for c in TIER_COLORS:
+		tier_styles.append(_box_style(c))
+	# Mouse-only game: buttons never take keyboard focus, otherwise Space/Enter
+	# would "click" the focused case or shop button.
+	for b in find_children("*", "Button", true, false):
+		b.focus_mode = Control.FOCUS_NONE
+
 
 const TIER_COLORS := [Color(0.66, 0.66, 0.66), Color(0.78, 0.9, 0.78), Color(0.72, 0.84, 1.0), Color(1.0, 0.86, 0.45)]
 
@@ -677,22 +709,26 @@ func _update_ui() -> void:
 
 	heat_bar.value = heat
 	heat_label.text = "%d / %d °C limit (crash at %d)" % [int(round(heat)), int(cool_limit()), int(cool_limit() + CRASH_MARGIN)]
+	var fill := Color()
 	if crash_left > 0.0:
 		status_label.text = "CRASHED - rebooting %ds" % int(ceil(crash_left))
-		heat_fill.bg_color = Color(0.5, 0.5, 0.5)
+		fill = Color(0.5, 0.5, 0.5)
 		status_label.modulate = Color(0.8, 0, 0)
 	elif is_throttled():
 		status_label.text = "THROTTLING: earnings x0.5"
-		heat_fill.bg_color = Color(0.85, 0.15, 0.1)
+		fill = Color(0.85, 0.15, 0.1)
 		status_label.modulate = Color(0.8, 0, 0)
 	elif heat > cool_limit() - 10.0:
 		status_label.text = "Getting hot..."
-		heat_fill.bg_color = Color(0.95, 0.55, 0.1)
+		fill = Color(0.95, 0.55, 0.1)
 		status_label.modulate = Color(0.8, 0.4, 0)
 	else:
 		status_label.text = "Temperature OK"
-		heat_fill.bg_color = Color(0.3, 0.7, 0.3)
+		fill = Color(0.3, 0.7, 0.3)
 		status_label.modulate = Color(0, 0.5, 0)
+	if fill != heat_color:
+		heat_color = fill
+		heat_fill.bg_color = fill
 
 	var effects := PackedStringArray(["Job: %s x%s" % [JOBS[job]["name"], _fmt(JOBS[job]["mult"])]])
 	if rush_left > 0.0:
@@ -733,11 +769,13 @@ func _update_ui() -> void:
 
 	for slot in SLOT_ORDER:
 		var t: int = tiers[slot]
-		slot_boxes[slot].add_theme_stylebox_override("panel", _box_style(TIER_COLORS[t]))
-		if t == 0:
-			slot_labels[slot].text = "%s\n(stock / empty)" % slot
-		else:
-			slot_labels[slot].text = "%s  T%d\n%s" % [slot, t, part(slot)["name"]]
+		if shown_tiers.get(slot, -1) != t:
+			shown_tiers[slot] = t
+			slot_boxes[slot].add_theme_stylebox_override("panel", tier_styles[t])
+			if t == 0:
+				slot_labels[slot].text = "%s\n(stock / empty)" % slot
+			else:
+				slot_labels[slot].text = "%s  T%d\n%s" % [slot, t, part(slot)["name"]]
 
 		var b: Button = shop_buttons[slot]
 		if t >= MAX_TIER:
