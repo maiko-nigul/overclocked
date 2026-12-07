@@ -53,7 +53,7 @@ const JOBS := [
 	{"name": "Office tasks", "mult": 1.0, "heat": 0, "req": {}},
 	{"name": "Game streaming", "mult": 1.5, "heat": 5, "req": {"CPU": 1, "GPU": 1}},
 	{"name": "3D rendering", "mult": 2.5, "heat": 10, "req": {"CPU": 2, "GPU": 2}},
-	{"name": "AI training", "mult": 4.0, "heat": 20, "req": {"GPU": 3, "RAM": 2}},
+	{"name": "AI training", "mult": 4.0, "heat": 20, "req": {"CPU": 2, "GPU": 2, "RAM": 3}},
 ]
 
 ## Permanent New Build bonuses. Each New Build lets the player pick one; they stack.
@@ -417,7 +417,7 @@ func _check_win() -> void:
 	sfx.play("win")
 	if best_time == 0.0 or elapsed < best_time:
 		best_time = elapsed
-	win_label.text = "RIG MAXED OUT!  (Generation %d)\n\nTime: %s    Best: %s\n\nNEW BUILD: sell this rig and start the next generation.\nYou keep one permanent bonus - pick it:" % [generation, _fmt_time(elapsed), _fmt_time(best_time)]
+	win_label.text = "RIG MAXED OUT!  (Generation %d)\n\nTime: %s    Best: %s\n\nThe game goes on! NEW BUILD starts Generation %d\nfrom the old office PC with one permanent bonus.\nBonuses stack, so every generation is faster.\nCan you beat your best time? Pick a bonus:" % [generation, _fmt_time(elapsed), _fmt_time(best_time), generation + 1]
 	win_panel.visible = true
 	_update_ui()
 
@@ -507,6 +507,8 @@ func next_goal() -> String:
 		return "PSU load is over 85 %: a power surge will crash the PC. Upgrade the PSU."
 	if overclock_unlocked() and overclock_left == 0.0 and overclock_cooldown == 0.0 and heat + OVERCLOCK_HEAT < cool_limit():
 		return "Heat is fine: press OVERCLOCK for x2 earnings."
+	if generation > 1 and best_time > 0.0:
+		return "Max every slot to T3 faster than your best time (%s)." % _fmt_time(best_time)
 	return "Upgrade parts until every slot is T3 (gold) to max out the rig."
 
 
@@ -837,7 +839,7 @@ func _update_ui() -> void:
 		if next.has("capacity"):
 			stats += "capacity %d W" % next["capacity"]
 		var reason := buy_block_reason(slot)
-		b.text = "%s T%d: %s\n$%s\n%s" % [slot, t + 1, next["name"], _fmt(part_cost(slot, t)), stats]
+		b.text = "%s T%d: %s\n$%s%s\n%s" % [slot, t + 1, next["name"], _fmt(part_cost(slot, t)), _eta_text(part_cost(slot, t)), stats]
 		if reason == "power":
 			b.text += "\nNEEDS BIGGER PSU"
 			b.modulate = Color(1, 0.6, 0.6)
@@ -845,6 +847,20 @@ func _update_ui() -> void:
 		else:
 			b.modulate = Color(1, 1, 1)
 			b.disabled = reason != "" or won
+
+
+## " - ready in 40 s" when the part is not affordable yet, counting idle income only.
+## Playtest: waiting with nothing to buy felt boring, so show how long the wait is.
+func _eta_text(cost: float) -> String:
+	if money >= cost:
+		return ""
+	var rate := per_second() * multiplier()
+	if rate <= 0.0:
+		return "  - click to earn it"
+	var secs := int(ceil((cost - money) / rate))
+	if secs >= 120:
+		return "  - ready in %d min (idle)" % int(ceil(secs / 60.0))
+	return "  - ready in %d s (idle)" % secs
 
 
 func _show_message(text: String) -> void:

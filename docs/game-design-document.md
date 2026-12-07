@@ -64,7 +64,7 @@ The PC always runs exactly one job. A better job pays more but runs hotter. Jobs
 | Office tasks | ×1 | +0 °C | available from the start |
 | Game streaming | ×1.5 | +5 °C | CPU T1 + GPU T1 |
 | 3D rendering | ×2.5 | +10 °C | CPU T2 + GPU T2 |
-| AI training | ×4 | +20 °C | GPU T3 + RAM T2 |
+| AI training | ×4 | +20 °C | CPU T2 + GPU T2 + RAM T3 |
 
 The key decision is choosing the best-paying job that the cooling can still handle. For example, a rig with all T2 parts sits at 96 °C. 3D rendering pushes it to 106 °C, which is over the 105 °C limit of the Liquid Freezr, so the job throttles and pays effectively ×1.25. Game streaming (×1.5) is better until the cooling is upgraded.
 
@@ -104,7 +104,7 @@ A blue **GOAL:** line under the case always shows one next step, chosen in this 
 | | |
 |---|---|
 | **Short-term goal** | Afford the next part. Unlock the next job. |
-| **Run goal (win)** | **Max out the rig**: all 6 slots at T3. The game stops the timer and shows "RIG MAXED OUT" with the run time and the best time. |
+| **Run goal (win)** | **Max out the rig**: all 6 slots at T3. The game stops the timer and shows "RIG MAXED OUT" with the run time and the best time, and says that the game goes on with the next generation. |
 | **Long-term goal** | Do New Builds and stack bonuses so each generation is finished faster (best time is tracked). |
 | **Lose conditions** | There is no game over, which is normal for the genre. Instead there are **soft failure states** that cost time: **throttling** (half income), **crash** from overheating or a power surge (6 s with no income, overclock lost), and **wasted money** on parts that the PSU or cooling cannot support yet. |
 
@@ -153,7 +153,7 @@ Without upgrades: $1/click, 120 W of 250 W, 35 °C with a 65 °C limit. Part nam
 - **PC case:** the big click target, drawn as the inside of a real PC. Each part is visible and changes with its tier: stock fan → tower cooler → liquid AIO with a radiator → cryo block; GPU with 1, 2 or 3 fans; 1–4 RAM sticks; HDD → SSD → NVMe → RAID with blinking LEDs; PSU with its wattage. T3 parts have RGB lighting. Name tags are coloured by tier: grey = stock, green = T1, blue = T2, gold = T3.
 - **Case feedback:** fans spin faster as the PC heats up, a red glow shows heat near the limit, an orange border shows overclock, a gold border shows a rush order, dust covers the parts during the dust event, and a "SYSTEM CRASHED" screen shows the reboot countdown. Each click squashes the case slightly.
 - **Sounds:** click, buy, error (no power / crashed), overclock, event alert, crash, dust cleaning, win jingle. All generated in code.
-- **Shop buttons:** next part, price (after discount), stats. Red if power blocks the purchase.
+- **Shop buttons:** next part, price (after discount), how long until it is affordable from idle income ("ready in 40 s"), stats. Red if power blocks the purchase.
 - **Job buttons:** locked ones show what they need, and the active one is green.
 - **Overclock button**, **Dust button** (appears only during the dust event), **Reset save** button.
 - **New Build panel:** run time, best time, and three bonus buttons.
@@ -176,7 +176,7 @@ There are **no NPCs or enemies**. Overclocked is a single-player management clic
 | **Overclock** (active ability) | Install Cooling T1 | ×2 earnings for 10 s, +15 °C, 20 s cooldown |
 | **Game streaming** job | CPU T1 + GPU T1 | ×1.5 earnings, +5 °C |
 | **3D rendering** job | CPU T2 + GPU T2 | ×2.5 earnings, +10 °C |
-| **AI training** job | GPU T3 + RAM T2 | ×4 earnings, +20 °C |
+| **AI training** job | CPU T2 + GPU T2 + RAM T3 | ×4 earnings, +20 °C |
 | **Next part tier** | buy the previous tier of the slot | shop shows T2, then T3 |
 | **New Build** | all slots at T3 | prestige reset and one permanent bonus |
 | **Permanent bonuses** | each New Build | Silicon Lottery, Bulk Discount or Better Thermal Paste (stackable) |
@@ -219,7 +219,7 @@ Progression is driven by **hardware tiers**, not levels. The phases below follow
 | **1. Starter rig** | 0:30–1:00 | complete T1 | **Cooling T1 unlocks Overclock.** **CPU T1 + GPU T1 unlock the Game streaming job (×1.5).** Idle income starts to matter. |
 | **2. First events** | from 0:45 | react | Random events begin (rush order, dust, power surge). |
 | **3. Mid-range rig** | 1:00–4:00 | T2 parts | Prices go up ×12–60. A T2 PSU is needed for the bigger parts. **CPU T2 + GPU T2 unlock 3D rendering (×2.5)**, but with T2 cooling it throttles. **Main decision:** stay on streaming, or buy better cooling first. |
-| **4. High-end rig** | 4:00–12:00 | T3 parts | The full T3 build needs the **1600 W PSU**. The GPU T3 (450 W) just fits on the 750 W PSU with T2 parts (728 W), but at 97 % load every power surge crashes the PC, so buying the PSU first is the safer choice. **GPU T3 + RAM T2 unlock AI training (×4, +20 °C).** With AI training, overclock and dust together, even Cryo cooling crashes, so the player has to manage heat actively. |
+| **4. High-end rig** | 4:00–12:00 | T3 parts | The full T3 build needs the **1600 W PSU**. The GPU T3 (450 W) just fits on the 750 W PSU with T2 parts (728 W), but at 97 % load every power surge crashes the PC, so buying the PSU first is the safer choice. **RAM T3 (with CPU T2 + GPU T2) unlocks AI training (×4, +20 °C)** before the rig is maxed. On the Liquid Freezr it runs at about 117 °C (throttling, close to the 120 °C crash), so the player has to buy the Cryo cooler to really use it. With AI training, overclock and dust together, even Cryo cooling crashes, so the player has to manage heat actively. |
 | **5. Rig maxed** | about 12–15 min | win the run | "RIG MAXED OUT" with the time → **New Build**. |
 | **6. Generation 2+** | about 7–9 min per run | beat the best time | Same hardware path. The chosen bonus changes the strategy: Silicon Lottery is the fastest (about 8 min in the simulation), Bulk Discount makes everything cheaper, and Thermal Paste allows hotter jobs earlier. |
 

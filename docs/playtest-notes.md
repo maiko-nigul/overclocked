@@ -34,7 +34,7 @@ Build: https://maiko-nigul.github.io/overclocked/ (press **Reset save** before e
 
 | # | Tester | Device / browser | Time played | Reached | Stuck at / confused by | Liked | Ideas |
 |---|---|---|---|---|---|---|---|
-| 1 | | | | | | | |
+| 1 | Maiko (developer, knows the rules) | PC, browser | 7 min | Rig maxed + New Build (Gen 2) | Never reached AI training: the New Build screen came first. Long clicking with nothing to buy. | Problems appearing and having to decide what to upgrade next | Would play another generation if it were clear that the game goes on |
 | 2 | | | | | | | |
 | 3 | | | | | | | |
 | 4 | | | | | | | |
@@ -44,7 +44,20 @@ Build: https://maiko-nigul.github.io/overclocked/ (press **Reset save** before e
 
 | Problem seen | How many testers | Change | Done |
 |---|---|---|---|
+| AI training was never reached: it needed GPU T3, which is usually the last part bought, so the run ended at the same moment | 1 | AI training now needs CPU T2 + GPU T2 + RAM T3, so it unlocks before the rig is maxed (and needs the Cryo cooler to run well) | ✅ |
+| Waiting and clicking with nothing to buy felt boring | 1 | Shop buttons show how long until a part is affordable from idle income ("ready in 40 s") | ✅ |
+| Not clear that the game continues after the win | 1 | The win screen says the game goes on with Generation N+1 and stacking bonuses; in Gen 2+ the GOAL line shows the best time to beat | ✅ |
 | | | | |
+
+### Session 1 checklist results (developer test)
+
+- Onboarding: clear right away what to do (GOAL line helped)
+- All upgrades visible in the case, fans spin, overclock works, temperature rises
+- Random events appear (rush order, dust, power surge)
+- Crash happens when playing carelessly (heat)
+- Every tier has its own colour
+- Sound on/off + reload: **not checked yet**
+- New Build works
 
 ## Ideas for the future
 
