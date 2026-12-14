@@ -75,6 +75,8 @@ const OVERCLOCK_HEAT := 15.0
 const RUSH_TIME := 15.0
 const DUST_HEAT := 12.0
 const SURGE_LOAD := 0.85       # power surge crashes the PC above this PSU load
+const CLICK_CPS_LIMIT := 20    # clicks in the last second that count as autoclicking
+const CLICK_HEAT := 1.5        # °C added at once by every click at or over the limit
 const SAVE_PATH := "user://overclocked_save.json"
 const SAVE_INTERVAL := 5.0
 
@@ -95,6 +97,7 @@ var best_time := 0.0
 var won := false
 var message_time := 0.0
 var save_timer := 0.0
+var click_times: Array[float] = []   # times (s) of the clicks in the last second
 
 # UI references
 var money_label: Label
@@ -349,9 +352,26 @@ func click_pc() -> void:
 		return
 	var gain := per_click() * multiplier()
 	money += gain
-	_spawn_float_text("+$%s" % _fmt(gain), get_global_mouse_position(), Color(0.45, 1.0, 0.55))
+	# Autoclicker protection: 20+ clicks per second overload the CPU. Every such
+	# click heats the PC at once, faster than it can cool, so an autoclicker
+	# throttles and then crashes within a second or two.
+	click_times.append(Time.get_ticks_msec() / 1000.0)
+	if clicks_per_second() >= CLICK_CPS_LIMIT:
+		heat += CLICK_HEAT
+		_spawn_float_text("+$%s  TOO FAST!" % _fmt(gain), get_global_mouse_position(), Color(1.0, 0.45, 0.3))
+		_show_message("CPU OVERLOAD! %d+ clicks per second overheat the PC. Slow down or it will crash." % CLICK_CPS_LIMIT)
+	else:
+		_spawn_float_text("+$%s" % _fmt(gain), get_global_mouse_position(), Color(0.45, 1.0, 0.55))
 	sfx.play("click", randf_range(0.9, 1.15))
 	pc_view.pulse()
+
+
+## Number of clicks in the last second (drops the older ones).
+func clicks_per_second() -> int:
+	var now := Time.get_ticks_msec() / 1000.0
+	while click_times.size() > 0 and now - click_times[0] > 1.0:
+		click_times.pop_front()
+	return click_times.size()
 
 
 func overclock() -> void:
@@ -380,8 +400,12 @@ func _crash(text: String) -> void:
 ## the reboot, fall back to Office tasks so the player is not stuck in a crash loop.
 func _overheat_crash() -> void:
 	var text := "OVERHEAT! The PC shut down to protect itself."
+	var from_clicks := clicks_per_second() >= CLICK_CPS_LIMIT
 	_crash(text)   # cancels overclock first, so running_heat() below is without it
-	if job != 0 and running_heat() >= cool_limit() + CRASH_MARGIN:
+	click_times.clear()
+	if from_clicks:
+		text = "OVERHEAT! %d+ clicks per second overloaded the CPU. No autoclickers!" % CLICK_CPS_LIMIT
+	elif job != 0 and running_heat() >= cool_limit() + CRASH_MARGIN:
 		job = 0
 		text += " The job was too hot for this cooling - switched back to Office tasks."
 	else:
@@ -489,6 +513,8 @@ func next_goal() -> String:
 		return "Rig maxed! Pick a permanent bonus and start the New Build."
 	if crash_left > 0.0:
 		return "Wait for the reboot. Too much heat or a power surge crashed the PC."
+	if clicks_per_second() >= CLICK_CPS_LIMIT:
+		return "Slow down! %d+ clicks per second overheat the CPU and crash the PC." % CLICK_CPS_LIMIT
 	if is_throttled():
 		return "Too hot, earnings are halved! Buy better cooling, clean dust or pick a cooler job."
 	if tiers["RAM"] == 0 and tiers["CPU"] == 0:
@@ -782,6 +808,9 @@ func _update_ui() -> void:
 		effects.append("RUSH ORDER x3 %ds" % int(ceil(rush_left)))
 	if dusty:
 		effects.append("Dusty +12 °C")
+	var cps := clicks_per_second()
+	if cps >= CLICK_CPS_LIMIT:
+		effects.append("CPU OVERLOAD %d clicks/s" % cps)
 	effects_label.text = "   ".join(effects)
 
 	if not overclock_unlocked():

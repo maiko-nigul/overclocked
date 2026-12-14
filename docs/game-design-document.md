@@ -50,6 +50,7 @@ multiplier = job multiplier × (1 + 0.5 × Silicon Lottery bonuses)
 - **Above the cooling limit → throttling:** all earnings ×0.5. The heat bar turns red.
 - **At limit + 15 °C → crash:** the PC shuts down for **6 seconds**. Nothing is earned, clicks do nothing, and overclock is cancelled. The PC cools down while it is off, then reboots. If the active job would overheat the PC again right after the reboot, the game switches back to Office tasks so the player is not stuck in a crash loop. No random events happen while the PC is off.
 - The heat bar is green when safe, orange when within 10 °C of the limit, and red when throttling.
+- **Autoclicker protection (CPU overload):** clicking **20 or more times per second** overloads the CPU. Every such click adds **+1.5 °C at once**, faster than the PC can cool (8 °C/s), so an autoclicker throttles and then crashes within a second or two. A "TOO FAST!" pop-up, a "CPU OVERLOAD" effect and the GOAL line warn the player to slow down. Normal fast clicking (up to about 15 per second) is not affected.
 
 ### 2.5 Overclock (active ability)
 - Button on the left panel. **×2 earnings for 10 s, +15 °C**, then a 20 s cooldown.
