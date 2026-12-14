@@ -60,6 +60,8 @@ High-fidelity pass on top of v2:
 - [x] Presentation slide (cover, promo description, play link): [docs/presentation-slide.pptx](docs/presentation-slide.pptx)
 - [x] itch.io cover image, 630 × 500 px: [docs/cover-itch.png](docs/cover-itch.png), with the promo text and page settings in [docs/itch-page.md](docs/itch-page.md)
 
+- [x] Autoclicker protection: 20+ clicks per second overload the CPU (+1.5 °C per click), so autoclickers overheat and crash the PC
+
 All art and sound are generated in code (`scripts/pc_view.gd`, `scripts/sfx.gd`), so no image or audio files are needed. Piskel sprites can replace the drawn parts later.
 
 ## MVP (final prototype)
